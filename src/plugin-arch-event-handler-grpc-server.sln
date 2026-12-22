@@ -5,6 +5,8 @@ VisualStudioVersion = 17.7.34018.315
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AccelByte.PluginArch.EventHandler.Demo.Server", "AccelByte.PluginArch.EventHandler.Demo.Server\AccelByte.PluginArch.EventHandler.Demo.Server.csproj", "{2DDC2DC7-9778-40C2-9F3A-F51E679D7F08}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AccelByte.PluginArch.EventHandler.Demo.Server.Tests", "AccelByte.PluginArch.EventHandler.Demo.Server.Tests\AccelByte.PluginArch.EventHandler.Demo.Server.Tests.csproj", "{AC0FC367-CA88-4D4E-A4CA-FA92AFD95256}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -15,6 +17,10 @@ Global
 		{2DDC2DC7-9778-40C2-9F3A-F51E679D7F08}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{2DDC2DC7-9778-40C2-9F3A-F51E679D7F08}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{2DDC2DC7-9778-40C2-9F3A-F51E679D7F08}.Release|Any CPU.Build.0 = Release|Any CPU
+		{AC0FC367-CA88-4D4E-A4CA-FA92AFD95256}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{AC0FC367-CA88-4D4E-A4CA-FA92AFD95256}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{AC0FC367-CA88-4D4E-A4CA-FA92AFD95256}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{AC0FC367-CA88-4D4E-A4CA-FA92AFD95256}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

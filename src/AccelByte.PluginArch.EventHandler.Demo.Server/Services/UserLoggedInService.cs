@@ -2,6 +2,7 @@
 // This is licensed software from AccelByte Inc, for limitations
 // and restrictions contact your company contract manager.
 
+using System;
 using System.Threading.Tasks;
 
 using Microsoft.Extensions.Logging;
@@ -9,6 +10,8 @@ using Microsoft.Extensions.Logging;
 using Grpc.Core;
 using AccelByte.IAM.Account;
 using Google.Protobuf.WellKnownTypes;
+
+using AccelByte.PluginArch.EventHandler.Demo.Server.Observability;
 
 namespace AccelByte.PluginArch.EventHandler.Demo.Server.Services
 {
@@ -27,16 +30,34 @@ namespace AccelByte.PluginArch.EventHandler.Demo.Server.Services
 
         public override Task<Empty> OnMessage(UserLoggedIn request, ServerCallContext context)
         {
-            _Logger.LogInformation("Received UserLoggedIn event: {@Request}", request);
-            
-            Entitlement.GrantEntitlement(
-                        _ABProvider.Sdk,
-                        _ABProvider.Sdk.Namespace,
-                        request.UserId,
-                        _ABProvider.ItemIdToGrant
-                    );
+            // The same span name as the other language ports of this app.
+            using var activity = Obs.StartSpan("LoginHandler.OnMessage");
+            using var eventScope = Obs.TagEvent(_Logger,
+                request.Id, request.Name, request.Namespace, request.UserId, request.TraceId);
 
-            return Task.FromResult(new Empty());
+            try
+            {
+                // The event's identity is on this line through the scope; the payload is not logged.
+                _Logger.LogInformation("received an event");
+
+                Entitlement.GrantEntitlement(
+                    _ABProvider.Sdk,
+                    _ABProvider.Sdk.Namespace,
+                    request.UserId,
+                    _ABProvider.ItemIdToGrant
+                );
+
+                return Task.FromResult(new Empty());
+            }
+            catch (Exception x) when (x is not RpcException)
+            {
+                // This span carries the event's identity and is stopped before the exception
+                // reaches ExceptionHandlingInterceptor, so it is marked failed here. The exception
+                // is rethrown unchanged: the caller gets the same result, and the interceptor still
+                // writes the one ERROR line and marks the SERVER span.
+                Obs.MarkFailed(activity, x, "failed to handle event");
+                throw;
+            }
         }
     }
 }

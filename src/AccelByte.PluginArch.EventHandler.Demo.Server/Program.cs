@@ -4,7 +4,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -13,12 +12,8 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
-using OpenTelemetry.Resources;
-using OpenTelemetry.Trace;
-using OpenTelemetry.Metrics;
-using OpenTelemetry.Extensions.Propagators;
-
 using Prometheus;
+using AccelByte.PluginArch.EventHandler.Demo.Server.Observability;
 using AccelByte.PluginArch.EventHandler.Demo.Server.Services;
 
 namespace AccelByte.PluginArch.EventHandler.Demo.Server
@@ -27,13 +22,10 @@ namespace AccelByte.PluginArch.EventHandler.Demo.Server
     {
         public static int Main(string[] args)
         {
-            OpenTelemetry.Sdk.SetDefaultTextMapPropagator(new B3Propagator());
-
-            string? appServiceName = Environment.GetEnvironmentVariable("OTEL_SERVICE_NAME");
-            if (appServiceName == null)
-                appServiceName = "extend-app-event-handler";
-            else
-                appServiceName = $"extend-app-eh-{appServiceName.Trim().ToLower()}";
+            // Not Telemetry.ServiceName: the metrics label keeps the value it had before the
+            // observability standard, so existing dashboards still match it.
+            string appServiceName = AppSettingConfigRepository.AppServiceName(
+                Environment.GetEnvironmentVariable("OTEL_SERVICE_NAME"));
 
             Metrics.DefaultRegistry.SetStaticLabels(new Dictionary<string, string>()
             {
@@ -47,29 +39,20 @@ namespace AccelByte.PluginArch.EventHandler.Demo.Server
                 opt.AllowAlternateSchemes = true;
             });
 
-            string? appResourceName = Environment.GetEnvironmentVariable("APP_RESOURCE_NAME");
-            if (appResourceName == null)
-                appResourceName = "EVENTHANDLEREXTENDAPP";
+            // JSON logs with trace_id and span_id. LOG_LEVEL applies to the app's own logs.
+            builder.Logging.AddExtendLogging(
+                Environment.GetEnvironmentVariable("LOG_FORMAT"),
+                Environment.GetEnvironmentVariable("LOG_LEVEL"));
 
             builder.Services
-                .AddSingleton<IAccelByteServiceProvider, DefaultAccelByteServiceProvider>()
-                .AddOpenTelemetry()
-                .WithTracing((traceConfig) =>
-                {
-                    var asVersion = Assembly.GetEntryAssembly()!.GetName().Version;
-                    string version = "0.0.0";
-                    if (asVersion != null)
-                        version = asVersion.ToString();
+                .AddSingleton<IAccelByteServiceProvider, DefaultAccelByteServiceProvider>();
 
-                    traceConfig
-                        .AddSource(appResourceName)
-                        .SetResourceBuilder(ResourceBuilder.CreateDefault()
-                            .AddService(appServiceName, null, version)
-                            .AddTelemetrySdk())
-                        .AddZipkinExporter()
-                        .AddHttpClientInstrumentation()
-                        .AddAspNetCoreInstrumentation();
-                });
+            // Tracing stays disabled until OTEL_EXPORTER_OTLP_ENDPOINT is set; the app starts
+            // normally either way.
+            builder.Services.AddExtendObservability(
+                version: EnvOrDefault("APP_VERSION", "dev"),
+                appType: Telemetry.AppTypeEventHandler,
+                agsNamespace: EnvOrDefault("AB_NAMESPACE", "accelbyte"));
 
             // Additional configuration is required to successfully run gRPC on macOS.
             // For instructions on how to configure Kestrel and gRPC clients on macOS, visit https://go.microsoft.com/fwlink/?linkid=2099682
@@ -110,6 +93,12 @@ namespace AccelByte.PluginArch.EventHandler.Demo.Server
             app.Run();
 
             return 0;
+        }
+
+        private static string EnvOrDefault(string name, string fallback)
+        {
+            string? value = Environment.GetEnvironmentVariable(name);
+            return string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
         }
     }
 }

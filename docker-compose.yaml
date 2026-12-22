@@ -11,7 +11,14 @@ services:
       - AB_NAMESPACE=${AB_NAMESPACE?}
       - ITEM_ID_TO_GRANT=${ITEM_ID_TO_GRANT?}
       - ASPNETCORE_ENVIRONMENT=Development
-      - OTEL_EXPORTER_ZIPKIN_ENDPOINT=http://host.docker.internal:9411/api/v2/spans   # Zipkin
+      - OTEL_SERVICE_NAME
+      # Tracing stays disabled until this is set to a reachable OTLP collector endpoint.
+      - OTEL_EXPORTER_OTLP_ENDPOINT
+      - OTEL_EXPORTER_OTLP_PROTOCOL
+      - DEPLOYMENT_ENVIRONMENT
+      - APP_VERSION
+      - LOG_LEVEL
+      - LOG_FORMAT
     extra_hosts:
       - host.docker.internal:host-gateway
     # logging:
